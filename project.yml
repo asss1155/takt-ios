@@ -22,8 +22,6 @@ targets:
       - path: TAKT
         excludes:
           - Info.plist
-    info:
-      path: TAKT/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.takt.carcoder
