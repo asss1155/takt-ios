@@ -1,0 +1,39 @@
+{
+  "name": "TAKT 車用診斷座艙",
+  "subtitle": "福斯／福特全模組診斷、改隱藏與大燈基本設定（原生藍牙版）",
+  "description": "TAKT 原生 iPhone App，內建系統藍牙連線（免開 Bluefy 瀏覽器），99% 功能與車型更新自動線上同步，支援 SideStore 自動續簽。",
+  "iconURL": "https://car-coder-v3.asd123556656.workers.dev/icons/icon-512.png",
+  "website": "https://car-coder-v3.asd123556656.workers.dev/",
+  "tintColor": "#DAAF46",
+  "apps": [
+    {
+      "name": "TAKT",
+      "bundleIdentifier": "com.takt.carcoder",
+      "developerName": "TAKT",
+      "subtitle": "福斯／福特全模組診斷與改裝座艙",
+      "localizedDescription": "TAKT 原生 iOS 版本：直接透過 iPhone 系統藍牙連接 vLinker MC-IOS、OBDLink、BFN AD60 等 BLE OBD 接頭，免開 Bluefy 瀏覽器。平常修功能、更新車型指令皆自動線上更新，無須重裝。",
+      "iconURL": "https://car-coder-v3.asd123556656.workers.dev/icons/icon-512.png",
+      "tintColor": "#DAAF46",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "3.2.7",
+          "buildVersion": "327",
+          "date": "2026-12-26T09:15:00Z",
+          "localizedDescription": "TAKT v3.2.7 原生 iOS 藍牙外殼：內建 CoreBluetooth 藍牙接頭選擇器、離線重試畫面、SideStore 自動續簽支援。",
+          "downloadURL": "https://github.com/as0987588747/takt-ios/releases/download/v3.2.7/TAKT.ipa",
+          "size": 0,
+          "sha256": "PENDING_MACOS_BUILD",
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSBluetoothAlwaysUsageDescription": "TAKT 需要使用藍牙連線到你的 OBD 車用診斷器（例如 vLinker MC-IOS）來讀取車況與設定功能。"
+        }
+      }
+    }
+  ],
+  "news": []
+}

@@ -1,0 +1,148 @@
+name: Build TAKT iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned arm64 TAKT.app
+        run: |
+          xcodebuild \
+            -project TAKT.xcodeproj \
+            -scheme TAKT \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+
+      - name: Package TAKT.ipa and verify arm64 Mach-O & Info.plist
+        run: |
+          rm -rf Payload TAKT.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/TAKT.app Payload/TAKT.app
+          zip -qry TAKT.ipa Payload
+
+          echo "=== Verify IPA structure ==="
+          unzip -l TAKT.ipa | head -n 40
+          test -f Payload/TAKT.app/TAKT
+          test -f Payload/TAKT.app/Info.plist
+          test -f Payload/TAKT.app/takt_ble_bridge.js
+
+          echo "=== Verify arm64 Mach-O ==="
+          FILE_OUT=$(file Payload/TAKT.app/TAKT)
+          echo "$FILE_OUT"
+          echo "$FILE_OUT" | grep -q "Mach-O 64-bit executable arm64"
+
+          echo "=== Verify Info.plist ==="
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/TAKT.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Payload/TAKT.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :NSBluetoothAlwaysUsageDescription" Payload/TAKT.app/Info.plist
+
+          SIZE=$(stat -f%z TAKT.ipa)
+          SHA=$(shasum -a 256 TAKT.ipa | awk '{print $1}')
+          echo "IPA_SIZE=$SIZE" >> $GITHUB_ENV
+          echo "IPA_SHA256=$SHA" >> $GITHUB_ENV
+          echo "TAKT.ipa verified: size=$SIZE bytes, sha256=$SHA"
+
+      - name: Generate SideStore source JSON
+        run: |
+          export VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Payload/TAKT.app/Info.plist)
+          export BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Payload/TAKT.app/Info.plist)
+          export TAG="v${VERSION}"
+          export DATE_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          python3 - <<'PYEOF'
+          import json, os
+          repo = os.environ["GITHUB_REPOSITORY"]
+          version = os.environ["VERSION"]
+          build = os.environ["BUILD"]
+          tag = os.environ["TAG"]
+          date_iso = os.environ["DATE_ISO"]
+          size = int(os.environ["IPA_SIZE"])
+          sha = os.environ["IPA_SHA256"]
+          source = {
+            "name": "TAKT 車用診斷座艙",
+            "subtitle": "福斯／福特全模組診斷、改隱藏與大燈基本設定（原生藍牙版）",
+            "description": "TAKT 原生 iPhone App，內建系統藍牙連線（免開 Bluefy 瀏覽器），99% 功能與車型更新自動線上同步，支援 SideStore 自動續簽。",
+            "iconURL": f"https://raw.githubusercontent.com/{repo}/main/icon.png",
+            "website": "https://car-coder-v3.asd123556656.workers.dev/",
+            "tintColor": "#DAAF46",
+            "apps": [
+              {
+                "name": "TAKT",
+                "bundleIdentifier": "com.takt.carcoder",
+                "developerName": "TAKT",
+                "subtitle": "福斯／福特全模組診斷與改裝座艙",
+                "localizedDescription": "TAKT 原生 iOS 版本：直接透過 iPhone 系統藍牙連接 vLinker MC-IOS、OBDLink、BFN AD60 等 BLE OBD 接頭，免開 Bluefy 瀏覽器。平常修功能、更新車型指令皆自動線上更新，無須重裝。",
+                "iconURL": f"https://raw.githubusercontent.com/{repo}/main/icon.png",
+                "tintColor": "#DAAF46",
+                "category": "utilities",
+                "versions": [
+                  {
+                    "version": version,
+                    "buildVersion": build,
+                    "date": date_iso,
+                    "localizedDescription": f"TAKT v{version} 原生 iOS 藍牙外殼：內建 CoreBluetooth 藍牙接頭選擇器、離線重試畫面、SideStore 自動續簽支援。",
+                    "downloadURL": f"https://github.com/{repo}/releases/download/{tag}/TAKT.ipa",
+                    "size": size,
+                    "sha256": sha,
+                    "minOSVersion": "15.0"
+                  }
+                ],
+                "appPermissions": {
+                  "entitlements": [],
+                  "privacy": {
+                    "NSBluetoothAlwaysUsageDescription": "TAKT 需要使用藍牙連線到你的 OBD 車用診斷器（例如 vLinker MC-IOS）來讀取車況與設定功能。"
+                  }
+                }
+              }
+            ],
+            "news": []
+          }
+          with open("sidestore.json", "w", encoding="utf-8") as f:
+            json.dump(source, f, ensure_ascii=False, indent=2)
+          print("Generated sidestore.json")
+          PYEOF
+
+      - name: Upload TAKT.ipa & sidestore.json artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TAKT-iOS-IPA
+          path: |
+            TAKT.ipa
+            sidestore.json
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Payload/TAKT.app/Info.plist)
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" TAKT.ipa sidestore.json --clobber
+          else
+            gh release create "$TAG" TAKT.ipa sidestore.json \
+              --title "TAKT iOS ${TAG}" \
+              --notes "TAKT 原生 iOS 藍牙版（未簽名 IPA，供 SideStore 自動續簽安裝）。\n- 檔案大小：${IPA_SIZE} bytes\n- SHA-256：\`${IPA_SHA256}\`"
+          fi

@@ -1,0 +1,6 @@
+build/
+Payload/
+TAKT.xcodeproj/
+*.ipa
+.DS_Store
+__pycache__/

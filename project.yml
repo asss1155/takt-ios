@@ -1,0 +1,33 @@
+name: TAKT
+options:
+  bundleIdPrefix: com.takt
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "3.2.7"
+    CURRENT_PROJECT_VERSION: "327"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: NO
+    CODE_SIGN_STYLE: Manual
+targets:
+  TAKT:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: TAKT
+        excludes:
+          - Info.plist
+    info:
+      path: TAKT/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.takt.carcoder
+        PRODUCT_NAME: TAKT
+        INFOPLIST_FILE: TAKT/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_OPTIMIZATION_LEVEL: -O
